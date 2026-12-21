@@ -1,0 +1,22 @@
+<?php
+
+namespace App\Http\Resources\V1;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class SalaryStructureComponentResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'type' => $this->type,
+            'amount_type' => $this->amount_type,
+            'amount' => $this->amount,
+            'is_taxable' => $this->is_taxable,
+            'sort_order' => $this->sort_order,
+        ];
+    }
+}

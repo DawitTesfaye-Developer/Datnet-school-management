@@ -1,0 +1,98 @@
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    ports: ["8000:80"]
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./backend/public:/var/www/html/public:ro
+      - ./backend/storage/app/public:/var/www/html/storage/app/public:ro
+    depends_on: [backend]
+    networks: [datnet]
+
+  backend:
+    build: { context: ./docker/php, dockerfile: Dockerfile }
+    volumes: ["./backend:/var/www/html"]
+    environment:
+      APP_ENV: local
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: datnet
+      DB_USERNAME: datnet
+      DB_PASSWORD: Dawit0900.!
+      REDIS_HOST: redis
+      SESSION_DOMAIN: localhost
+      SANCTUM_STATEFUL_DOMAINS: localhost:3000,localhost
+      FRONTEND_URL: http://localhost:3000
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    networks: [datnet]
+
+  frontend:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm install --no-audit --no-fund && npm run dev"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    ports: ["3000:3000"]
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+    depends_on: [backend]
+    networks: [datnet]
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: datnet
+      POSTGRES_USER: datnet
+      POSTGRES_PASSWORD: secret
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U datnet"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [datnet]
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes: ["redisdata:/data"]
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [datnet]
+
+  queue:
+    build: { context: ./docker/php, dockerfile: Dockerfile }
+    command: php artisan queue:work --sleep=3 --tries=3
+    volumes: ["./backend:/var/www/html"]
+    environment:
+      DB_HOST: postgres
+      REDIS_HOST: redis
+    depends_on: [backend, redis]
+    networks: [datnet]
+
+  scheduler:
+    build: { context: ./docker/php, dockerfile: Dockerfile }
+    command: sh -c "while true; do php artisan schedule:run --verbose --no-interaction & sleep 60; done"
+    volumes: ["./backend:/var/www/html"]
+    environment:
+      DB_HOST: postgres
+      REDIS_HOST: redis
+    depends_on: [backend]
+    networks: [datnet]
+
+volumes:
+  pgdata:
+  redisdata:
+
+networks:
+  datnet:
+    driver: bridge
