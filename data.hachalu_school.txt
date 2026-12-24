@@ -1,0 +1,56 @@
+┌──(datnet㉿kali)-[~/Desktop/datnet-school-management/backend]
+└─$ php artisan datnet:setup
+
+ School name:
+ > hachalu hundesa
+
+ School code (short, e.g. ADM or BOL) [SCHOOL]:
+ > hachalu001
+
+ Super admin email:
+ > hachalu.admin@gmail.com
+
+ Super admin full name [Super Administrator]:
+ > moti
+
+ Super admin password (min 12 chars):
+ > 
+
+ Academic year name [2026/2027]:
+ > 2027
+
+ Academic year start (YYYY-MM-DD) [2026-12-01]:
+ > 2021-03-02
+
+ Academic year end (YYYY-MM-DD) [2027-06-30]:
+ > 2027-01-08
+
++-------------------------------+--------------------------------+
+| Field                         | Value                          |
++-------------------------------+--------------------------------+
+| School name                   | hachalu hundesa                |
+| School code                   | hachalu001                     |
+| Country / currency / timezone | ET / ETB / Africa/Addis_Ababa  |
+| Super admin email             | hachalu.admin@gmail.com        |
+| Super admin name              | moti                           |
+| Academic year                 | 2027 (2021-03-02 → 2027-01-08) |
++-------------------------------+--------------------------------+
+
+ Proceed? (yes/no) [yes]:
+ > yes
+
+
+✅ DATNET is ready.
++--------------+------------------------------+
+|              |                              |
++--------------+------------------------------+
+| School       | hachalu hundesa (HACHALU001) |
+| Admin email  | hachalu.admin@gmail.com      |
+| Admin role   | super_admin                  |
+| API base URL | http://localhost:8000/api/v1 |
+password: moti.hachalu
++--------------+------------------------------+
+
+Next: log in at http://localhost:3000/login
+Then create the first Academic Manager and Director accounts from the Users page.
+                             

@@ -133,6 +133,59 @@ Route::prefix('v1')->group(function () {
             Route::patch ('exams/{exam}/subjects/{subject}', [ExamSubjectController::class, 'update']);
             Route::delete('exams/{exam}/subjects/{subject}', [ExamSubjectController::class, 'destroy']);
 
+        // ── PDF downloads ───────────────────────────────────────
+        Route::get('pdf/report-cards/{id}', [\App\Http\Controllers\Api\V1\PdfController::class, 'reportCard']);
+        Route::get('pdf/invoices/{id}', [\App\Http\Controllers\Api\V1\PdfController::class, 'invoice']);
+        Route::get('pdf/receipts/{id}', [\App\Http\Controllers\Api\V1\PdfController::class, 'receipt']);
+
+
+        // ── Admin: user management ──────────────────────────────
+        Route::get('admin/users', [\App\Http\Controllers\Api\V1\Admin\AdminUserController::class, 'index']);
+        Route::post('admin/users', [\App\Http\Controllers\Api\V1\Admin\AdminUserController::class, 'store']);
+        Route::patch('admin/users/{id}', [\App\Http\Controllers\Api\V1\Admin\AdminUserController::class, 'update']);
+        Route::post('admin/users/{id}/reset-password', [\App\Http\Controllers\Api\V1\Admin\AdminUserController::class, 'resetPassword']);
+        Route::get('admin/roles', [\App\Http\Controllers\Api\V1\Admin\AdminUserController::class, 'roles']);
+
+        // ── Admin: audit logs ───────────────────────────────────
+        Route::get('admin/audit-logs', [\App\Http\Controllers\Api\V1\Admin\AdminAuditLogController::class, 'index']);
+        Route::get('admin/audit-logs/events', [\App\Http\Controllers\Api\V1\Admin\AdminAuditLogController::class, 'events']);
+        Route::get('admin/audit-logs/actors', [\App\Http\Controllers\Api\V1\Admin\AdminAuditLogController::class, 'actors']);
+
+        // ── Admin: school settings ──────────────────────────────
+        Route::get('admin/settings', [\App\Http\Controllers\Api\V1\Admin\SchoolSettingsController::class, 'show']);
+        Route::patch('admin/settings', [\App\Http\Controllers\Api\V1\Admin\SchoolSettingsController::class, 'update']);
+
+        // ── Admin: bulk import / export ─────────────────────────
+        Route::get('admin/students/template', [\App\Http\Controllers\Api\V1\Admin\BulkImportController::class, 'studentTemplate']);
+        Route::get('admin/students/export', [\App\Http\Controllers\Api\V1\Admin\BulkImportController::class, 'studentExport']);
+        Route::post('admin/students/import/preview', [\App\Http\Controllers\Api\V1\Admin\BulkImportController::class, 'studentPreview']);
+        Route::post('admin/students/import', [\App\Http\Controllers\Api\V1\Admin\BulkImportController::class, 'studentImport']);
+
+
+        // ── Parent & Student portals ────────────────────────────
+        Route::get('parent/children', [\App\Http\Controllers\Api\V1\ParentPortalController::class, 'index']);
+        Route::get('parent/children/{student}', [\App\Http\Controllers\Api\V1\ParentPortalController::class, 'show']);
+        Route::get('student/me', [\App\Http\Controllers\Api\V1\StudentPortalController::class, 'me']);
+
+
+        // ── Essay grading + attempts review ─────────────────────
+        Route::get('exam-subjects/{examSubject}/pending-essays', [\App\Http\Controllers\Api\V1\EssayGradingController::class, 'pending']);
+        Route::post('exam-answers/{answer}/grade', [\App\Http\Controllers\Api\V1\EssayGradingController::class, 'grade']);
+        Route::get('exam-attempts/{attempt}/detail', [\App\Http\Controllers\Api\V1\EssayGradingController::class, 'attemptDetail']);
+        Route::get('exam-subjects/{examSubject}/class-summary', [\App\Http\Controllers\Api\V1\EssayGradingController::class, 'classSummary']);
+
+
+        // ── Live exam sessions ──────────────────────────────────
+        Route::get('exam-subjects/{examSubject}/sessions', [\App\Http\Controllers\Api\V1\ExamSessionController::class, 'index']);
+        Route::post('exam-subjects/{examSubject}/sessions', [\App\Http\Controllers\Api\V1\ExamSessionController::class, 'store']);
+        Route::post('exam-sessions/{session}/cancel', [\App\Http\Controllers\Api\V1\ExamSessionController::class, 'cancel']);
+        Route::delete('exam-sessions/{session}', [\App\Http\Controllers\Api\V1\ExamSessionController::class, 'destroy']);
+        Route::get('exam-sessions/{session}/monitor', [\App\Http\Controllers\Api\V1\ExamSessionController::class, 'monitor']);
+
+        // ── Attempts list (teacher view) ─────────────────────────
+        Route::get('exam-subjects/{examSubject}/attempts', [\App\Http\Controllers\Api\V1\ExamAttemptController::class, 'listBySubject']);
+
+
             Route::get ('grades',                              [GradeController::class, 'index']);
             Route::post('exam-subjects/{examSubject}/grades',  [GradeController::class, 'bulkEnter']);
             Route::post('exam-subjects/{examSubject}/submit',  [GradeController::class, 'submit']);
@@ -238,4 +291,26 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'school.context'])->group(funct
     Route::get('reports/attendance', [\App\Http\Controllers\Api\V1\ReportController::class, 'attendance']);
     Route::get('reports/finance', [\App\Http\Controllers\Api\V1\ReportController::class, 'finance']);
     Route::get('reports/enrollment', [\App\Http\Controllers\Api\V1\ReportController::class, 'enrollment']);
+});
+
+// ─── Mobile Exam App (Grade 12 and beyond) ────────────────────────────────
+Route::prefix('v1')->group(function () {
+    // Token-based auth (outside the stateful session middleware)
+    Route::post('auth/mobile-login', [\App\Http\Controllers\Api\V1\AuthController::class, 'mobileLogin']);
+    Route::middleware('auth:sanctum')->post('auth/mobile-logout', [\App\Http\Controllers\Api\V1\AuthController::class, 'mobileLogout']);
+
+    // Online exam endpoints — authenticated via Bearer token
+    Route::middleware(['auth:sanctum', 'school.context'])->group(function () {
+        Route::get('online-exams', [\App\Http\Controllers\Api\V1\OnlineExamController::class, 'index']);
+        Route::get('online-exams/{id}', [\App\Http\Controllers\Api\V1\OnlineExamController::class, 'show']);
+        Route::post('online-exams/{examSubjectId}/start', [\App\Http\Controllers\Api\V1\ExamAttemptController::class, 'start']);
+        Route::post('exam-attempts/{attemptId}/answer', [\App\Http\Controllers\Api\V1\ExamAttemptController::class, 'saveAnswer']);
+        Route::post('exam-attempts/{attemptId}/submit', [\App\Http\Controllers\Api\V1\ExamAttemptController::class, 'submit']);
+        Route::get('exam-attempts/{attemptId}/result', [\App\Http\Controllers\Api\V1\ExamAttemptController::class, 'result']);
+        Route::get('exam-attempts/history', [\App\Http\Controllers\Api\V1\ExamAttemptController::class, 'history']);
+        Route::get('exam-stats', [\App\Http\Controllers\Api\V1\ExamStatsController::class, 'index']);
+        Route::get('exam-stats/weaknesses', [\App\Http\Controllers\Api\V1\ExamStatsController::class, 'weaknesses']);
+        Route::post('online-exams/{examSubjectId}/bookmark', [\App\Http\Controllers\Api\V1\ExamStatsController::class, 'toggleBookmark']);
+
+    });
 });

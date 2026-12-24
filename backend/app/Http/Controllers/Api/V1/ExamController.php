@@ -7,6 +7,7 @@ use App\Http\Requests\V1\StoreExamRequest;
 use App\Http\Resources\V1\ExamResource;
 use App\Models\Exam;
 use App\Services\GradingService;
+use App\Services\NotificationDispatcher;
 use App\Support\SchoolContext;
 use DomainException;
 use Illuminate\Http\Request;
@@ -97,6 +98,11 @@ class ExamController extends Controller
         } catch (DomainException $e) {
             abort(422, $e->getMessage());
         }
+
+        // Notify enrolled students
+        try {
+            app(NotificationDispatcher::class)->onExamPublished($exam);
+        } catch (\Throwable $e) { /* non-blocking */ }
 
         return new ExamResource($exam);
     }

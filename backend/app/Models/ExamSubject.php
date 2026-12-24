@@ -52,4 +52,6 @@ class ExamSubject extends Model
     {
         return $this->hasMany(Grade::class);
     }
+
+    public function sessions() { return $this->hasMany(\App\Models\ExamSession::class); }
 }

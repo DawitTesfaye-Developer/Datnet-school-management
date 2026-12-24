@@ -11,9 +11,18 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        // Roles and permissions are always needed — the system can't work without them.
         $this->call(RolePermissionSeeder::class);
-        $this->call(DemoAcademicSeeder::class);
-        
+
+        // Demo data ONLY in local or testing environments.
+        if (app()->environment('local', 'testing')) {
+            $this->call(DemoAcademicSeeder::class);
+            $this->seedDemoUsers();
+        }
+    }
+
+    private function seedDemoUsers(): void
+    {
         $school = School::firstOrCreate(
             ['slug' => 'demo-school'],
             [
@@ -26,41 +35,25 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        $superAdmin = User::firstOrCreate(
-            ['email' => 'super@datnet.local'],
-            [
-                'name' => 'Super Administrator',
-                'password' => Hash::make('password'),
-                'is_active' => true,
-            ]
-        );
-        $superAdmin->assignRole('super_admin');
+        $accounts = [
+            ['super@datnet.local', 'Super Administrator', 'super_admin', null],
+            ['director@demo.school', 'School Director', 'school_director', $school->id],
+            ['teacher@demo.school', 'Demo Teacher', 'teacher', $school->id],
+        ];
 
-        $director = User::firstOrCreate(
-            ['email' => 'director@demo.school'],
-            [
-                'school_id' => $school->id,
-                'name' => 'School Director',
-                'password' => Hash::make('password'),
-                'is_active' => true,
-            ]
-        );
-        $director->assignRole('school_director');
+        foreach ($accounts as [$email, $name, $role, $schoolId]) {
+            $u = User::firstOrCreate(
+                ['email' => $email],
+                [
+                    'school_id' => $schoolId,
+                    'name' => $name,
+                    'password' => Hash::make('password'),
+                    'is_active' => true,
+                ],
+            );
+            $u->assignRole($role);
+        }
 
-        $teacher = User::firstOrCreate(
-            ['email' => 'teacher@demo.school'],
-            [
-                'school_id' => $school->id,
-                'name' => 'Demo Teacher',
-                'password' => Hash::make('password'),
-                'is_active' => true,
-            ]
-        );
-        $teacher->assignRole('teacher');
-
-        $this->command?->info('Demo users:');
-        $this->command?->info('  super@datnet.local / password');
-        $this->command?->info('  director@demo.school / password');
-        $this->command?->info('  teacher@demo.school / password');
+        $this->command?->info('Demo users: super@datnet.local / director@demo.school / teacher@demo.school (password: "password")');
     }
 }

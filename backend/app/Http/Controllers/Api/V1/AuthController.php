@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\Http\Requests\Concerns\HasAbilities;
 
 class AuthController extends Controller
 {
@@ -53,4 +54,45 @@ class AuthController extends Controller
     {
         return new UserResource($request->user()->load('roles', 'permissions', 'school'));
     }
+
+
+    /**
+     * Token-based login for mobile apps (React Native / Expo).
+     * Returns a Sanctum personal access token the app stores and sends as Bearer.
+     */
+    public function mobileLogin(LoginRequest $request)
+    {
+        $user = User::where('email', $request->email)->first();
+
+        if (! $user || ! Hash::check($request->password, $user->password)) {
+            throw ValidationException::withMessages([
+                'email' => ['The provided credentials are incorrect.'],
+            ]);
+        }
+
+        if (! $user->is_active) {
+            throw ValidationException::withMessages([
+                'email' => ['This account has been deactivated.'],
+            ]);
+        }
+
+        $deviceName = $request->input('device_name', 'mobile-app');
+        $token = $user->createToken($deviceName)->plainTextToken;
+
+        AuditLogger::log('auth.mobile_login', $user, ['device' => $deviceName]);
+
+        return response()->json([
+            'data' => [
+                'user' => new UserResource($user->load('roles', 'permissions', 'school')),
+                'token' => $token,
+            ],
+        ]);
+    }
+
+    public function mobileLogout(Request $request)
+    {
+        $request->user()->currentAccessToken()->delete();
+        return response()->noContent();
+    }
+
 }
